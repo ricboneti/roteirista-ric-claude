@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Roteirista Ric - Claude</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;600&display=swap">
+<style>
+:root{--bg:#EEF0F4;--ink:#14161F;--mute:#5A5F72;--card:#fff;--line:#D5D9E3;--mag:#D6246E;--blu:#2B59FF;--grn:#0E8F6A;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12141C;--ink:#ECEEF5;--mute:#9AA0B5;--card:#1C1F2B;--line:#2E3243;--mag:#FF5C9A;--blu:#7C9BFF;--grn:#3DD6A5;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12141C;--ink:#ECEEF5;--mute:#9AA0B5;--card:#1C1F2B;--line:#2E3243;--mag:#FF5C9A;--blu:#7C9BFF;--grn:#3DD6A5;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 Figtree,system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:28px 18px 56px}
+h1{font:800 clamp(34px,9vw,56px)/1 "Bricolage Grotesque",Figtree,sans-serif;margin:0 0 10px;letter-spacing:-.02em}
+h2{font:600 20px/1.2 "Bricolage Grotesque",Figtree,sans-serif;margin:30px 0 10px}
+p.sub{color:var(--mute);margin:0 0 22px;max-width:52ch}
+.track{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:4px;padding:6px;background:var(--card);border:1px solid var(--line);border-radius:10px}
+.clip{padding:12px 10px;border-radius:6px;background:var(--bg);border-left:5px solid var(--line);font-weight:600;font-size:14px;transition:background .3s,border-color .3s}
+.clip small{display:block;font-weight:400;color:var(--mute);font-size:12px}
+#c1{--c:var(--blu)}#c2{--c:var(--mag)}#c3{--c:var(--grn)}
+.clip.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 14%,var(--bg))}
+.clip.done{border-color:var(--c);background:color-mix(in srgb,var(--c) 28%,var(--bg))}
+.row{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+input{flex:1 1 220px;padding:13px 14px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit}
+button{padding:13px 20px;border:0;border-radius:8px;background:var(--mag);color:#fff;font:600 16px Figtree,sans-serif;cursor:pointer}
+button:disabled{opacity:.55;cursor:wait}
+:focus-visible{outline:3px solid var(--blu);outline-offset:2px}
+@media(prefers-color-scheme:dark){button{color:#14161F}}
+ul#log{list-style:none;margin:14px 0 0;padding:0;color:var(--mute);font-size:14px}
+ul#log li{padding:3px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-top:14px}
+.card h3{margin:0 0 8px;font:600 18px "Bricolage Grotesque",Figtree,sans-serif}
+.card pre{margin:0;white-space:pre-wrap;word-wrap:break-word;font:400 14px/1.55 Figtree,sans-serif}
+details{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+summary{cursor:pointer;font-weight:600}
+details pre{white-space:pre-wrap;font:400 13px/1.5 Figtree,sans-serif;color:var(--mute)}
+@media(max-width:520px){.track{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<h1>Roteirista Ric - Claude</h1>
+<p class="sub">Escreva um nicho e o Claude cria cinco roteiros de vídeo curto, de segunda a sexta, sem você fazer mais nada.</p>
+
+<div class="track" aria-label="Etapas do projeto">
+<div class="clip" id="c1">Skill<small>as regras do roteiro</small></div>
+<div class="clip" id="c2">Agente<small>decide, consulta e salva</small></div>
+<div class="clip" id="c3">Automação<small>a semana sai pronta</small></div>
+</div>
+
+<p class="sub" id="aviso">Cole abaixo uma chave de API da Anthropic. Ela fica só neste navegador e nunca é enviada para outro lugar.</p>
+<div class="row">
+<input id="key" type="password" placeholder="Chave de API (sk-ant-...)" aria-label="Chave de API" autocomplete="off">
+</div>
+<div class="row">
+<input id="nicho" placeholder="Ex.: receitas rápidas, edição de vídeo, treino em casa" aria-label="Nicho">
+<button id="go">Gerar a semana</button>
+</div>
+<ul id="log" aria-live="polite"></ul>
+<div id="out"></div>
+
+<h2>Como funciona</h2>
+<p class="sub">A <b>skill</b> é o manual que o Claude segue. O <b>agente</b> usa duas ferramentas: consultar roteiros antigos para não repetir e salvar cada roteiro novo. A <b>automação</b> é o fluxo inteiro rodando com um único clique, sem ninguém corrigir no meio do caminho.</p>
+<details><summary>Ver a skill completa</summary><pre id="skilltxt"></pre></details>
+</main>
+
+<script>
+const SKILL = `# Roteiro de Vídeo Curto
+
+Crie roteiros para vídeos de 15 a 45 segundos, em português do Brasil, com tom natural e falado.
+
+Regras
+1. O gancho (primeiros 3 segundos) é a parte mais importante. Ele deve gerar curiosidade ou dar um choque de realidade.
+2. Frases curtas, do jeito que a pessoa fala, sem soar como texto de blog.
+3. Cada cena tem: tempo, o que aparece na tela e o que é falado.
+4. Termine sempre com uma chamada para ação simples (comentar, salvar, seguir).
+5. Não invente dados ou estatísticas.
+
+Formato de cada roteiro
+Título, duração e formato vertical 9:16.
+Gancho (0-3s): fala e imagem.
+Cenas: lista com tempo, na tela e fala.
+Legenda do post: até 3 linhas.
+Hashtags: 5 a 8.
+Dicas de edição: 3 dicas práticas (cortes, texto na tela, música, transições).`;
+document.getElementById('skilltxt').textContent = SKILL;
+
+const $ = id => document.getElementById(id);
+let ant = [];
+try { ant = JSON.parse(localStorage.getItem('ant') || '[]'); } catch (e) {}
+const log = t => { const li = document.createElement('li'); li.textContent = t; $('log').appendChild(li); };
+const clip = (id, s) => { $(id).className = 'clip ' + s; };
+function card(i) {
+  const d = document.createElement('div'); d.className = 'card';
+  const h = document.createElement('h3'); h.textContent = i.dia + ': ' + i.titulo;
+  const p = document.createElement('pre'); p.textContent = i.conteudo;
+  d.append(h, p); $('out').appendChild(d);
+}
+const TOOLS = [
+  { name: 'listar_roteiros_anteriores', description: 'Lista os títulos de roteiros já criados, para não repetir ideias.', input_schema: { type: 'object', properties: {} } },
+  { name: 'salvar_roteiro', description: 'Salva um roteiro pronto.', input_schema: { type: 'object', properties: { dia: { type: 'string' }, titulo: { type: 'string' }, conteudo: { type: 'string' } }, required: ['dia', 'titulo', 'conteudo'] } }
+];
+function usar(nome, i) {
+  if (nome === 'listar_roteiros_anteriores') { clip('c2', 'on'); log('Agente consultou os roteiros anteriores.'); return ant.length ? ant.join('; ') : 'Nenhum roteiro anterior.'; }
+  log('Agente salvou o roteiro de ' + i.dia + '.'); card(i); ant.push(i.titulo);
+  try { localStorage.setItem('ant', JSON.stringify(ant.slice(-30))); } catch (e) {}
+  return 'salvo';
+}
+async function chamar(key, msgs, system) {
+  const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+    body: JSON.stringify({ model: 'claude-sonnet-5-5', max_tokens: 4000, system, tools: TOOLS, messages: msgs }) });
+  const d = await r.json();
+  if (!r.ok) throw new Error((d.error && d.error.message) || ('Erro ' + r.status));
+  return d;
+}
+$('go').onclick = async () => {
+  const key = $('key').value.trim();
+  const nicho = $('nicho').value.trim() || 'edição de vídeo para iniciantes';
+  $('log').textContent = ''; $('out').textContent = '';
+  if (!key) { log('Cole sua chave de API no primeiro campo.'); return; }
+  $('go').disabled = true; ['c1', 'c2', 'c3'].forEach(c => clip(c, ''));
+  clip('c1', 'on'); log('Skill carregada.');
+  const system = 'Você é um agente roteirista de vídeos curtos. Siga exatamente esta skill:\n\n' + SKILL;
+  const msgs = [{ role: 'user', content: 'Nicho: ' + nicho + '\nCrie 5 roteiros novos, de segunda a sexta. Primeiro chame listar_roteiros_anteriores. Depois chame salvar_roteiro uma vez por dia (dia, titulo e conteudo seguindo o formato da skill). Ao final responda apenas: Pronto.' }];
+  try {
+    for (let n = 0; n < 12; n++) {
+      const d = await chamar(key, msgs, system);
+      msgs.push({ role: 'assistant', content: d.content });
+      if (d.stop_reason !== 'tool_use') break;
+      const res = d.content.filter(b => b.type === 'tool_use').map(b => ({ type: 'tool_result', tool_use_id: b.id, content: usar(b.name, b.input) }));
+      msgs.push({ role: 'user', content: res });
+    }
+    clip('c1', 'done'); clip('c2', 'done'); clip('c3', 'done'); log('Semana completa. Nenhuma ação sua foi necessária.');
+  } catch (e) { log('Não deu certo: ' + (e.message || 'erro desconhecido') + '. Confira a chave e tente de novo.'); }
+  $('go').disabled = false;
+};
+</script>
+</body>
+</html>
